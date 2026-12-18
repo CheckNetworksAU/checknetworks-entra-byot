@@ -1,0 +1,26 @@
+{
+  "deployment": {
+    "enabled": true,
+    "providerName": "CheckNetworks",
+    "languages": ["javascript"],
+    "supportedEndpointRegions": ["global", "eu"],
+    "authentication": {
+      "mode": "apiKey",
+      "keyVaultSecretName": "checknetworks-api-token"
+    },
+    "routes": {
+      "global": {
+        "smsEndpoint": "https://api.checknetworks.tools/v2/otp",
+        "voiceEndpoint": "https://api.checknetworks.tools/v2/otp",
+        "timeoutMilliseconds": 1500,
+        "retryIntervalSeconds": 30
+      },
+      "eu": {
+        "smsEndpoint": "https://api.checknetworks.tools/v2/otp",
+        "voiceEndpoint": "https://api.checknetworks.tools/v2/otp",
+        "timeoutMilliseconds": 1500,
+        "retryIntervalSeconds": 30
+      }
+    }
+  }
+}

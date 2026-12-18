@@ -62,7 +62,10 @@ class DeliveryContext {
 }
 
 class OtpDelivery {
-    constructor({ phoneNumber, message, otp, channel, messageId, correlationId, locale, riskContext }) {
+    constructor({
+        phoneNumber, message, otp, channel, messageId, correlationId, locale, riskContext,
+        nonce, tenantId, ttlSeconds,
+    }) {
         this.phoneNumber = phoneNumber;
         this.message = message;
         this.otp = otp;
@@ -71,6 +74,9 @@ class OtpDelivery {
         this.correlationId = correlationId;
         this.locale = locale;
         this.riskContext = RiskContext.fromPayload(riskContext);
+        this.nonce = nonce;
+        this.tenantId = tenantId;
+        this.ttlSeconds = ttlSeconds;
         Object.freeze(this);
     }
 

@@ -1,0 +1,178 @@
+{
+  "description": "Answers of the Check Networks API's POST /otp, as the adapter receives them, and what the Function must answer Entra for each. Recorded from the API's contract (docs/api/spec in the Check Networks repository); a change there changes these.",
+  "endpoint": "https://api.checknetworks.tools/v2/otp",
+  "answers": [
+    {
+      "name": "accepted",
+      "httpStatus": 200,
+      "body": { "result": { "status": "accepted", "id": "0f3b6c1e-6a1d-4c55-9a0e-2b1f4f0f7c11" } },
+      "outcome": "Continue",
+      "endpointStatus": 200,
+      "error": null,
+      "providerMessageId": "0f3b6c1e-6a1d-4c55-9a0e-2b1f4f0f7c11"
+    },
+    {
+      "name": "a repeated nonce answers as the first did",
+      "httpStatus": 200,
+      "body": { "result": { "status": "accepted", "id": "0f3b6c1e-6a1d-4c55-9a0e-2b1f4f0f7c11" } },
+      "outcome": "Continue",
+      "endpointStatus": 200,
+      "error": null,
+      "providerMessageId": "0f3b6c1e-6a1d-4c55-9a0e-2b1f4f0f7c11"
+    },
+    {
+      "name": "bad request",
+      "httpStatus": 400,
+      "body": { "error": { "status": 400, "code": "bad_request", "reason": "The message must contain the code.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5E" } },
+      "outcome": "Fail",
+      "endpointStatus": 400,
+      "error": "provider_delivery_failed",
+      "failureReason": "provider_http_error"
+    },
+    {
+      "name": "a tenantId that is not the integration's",
+      "httpStatus": 400,
+      "body": { "error": { "status": 400, "code": "tenant_mismatch", "reason": "This token belongs to another Entra tenant.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5F" } },
+      "outcome": "Fail",
+      "endpointStatus": 400,
+      "error": "provider_delivery_failed",
+      "failureReason": "provider_http_error"
+    },
+    {
+      "name": "a revoked token",
+      "httpStatus": 401,
+      "body": { "error": { "status": 401, "code": "key_revoked", "reason": "The token has been revoked.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5G" } },
+      "outcome": "Fail",
+      "endpointStatus": 400,
+      "error": "provider_delivery_failed",
+      "failureReason": "provider_http_error"
+    },
+    {
+      "name": "a token without otp:send",
+      "httpStatus": 403,
+      "body": { "error": { "status": 403, "code": "missing_scope", "reason": "The token lacks the otp:send scope.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5H" } },
+      "outcome": "Fail",
+      "endpointStatus": 400,
+      "error": "provider_delivery_failed",
+      "failureReason": "provider_http_error"
+    },
+    {
+      "name": "the integration is paused",
+      "httpStatus": 422,
+      "body": { "error": { "status": 422, "code": "paused", "reason": "The integration is paused.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5J" } },
+      "outcome": "Block",
+      "endpointStatus": 422,
+      "error": "provider_blocked",
+      "failureReason": "provider_blocked",
+      "providerStatusName": "paused"
+    },
+    {
+      "name": "the destination is not allowed",
+      "httpStatus": 422,
+      "body": { "error": { "status": 422, "code": "destination_not_allowed", "reason": "Codes go to Australian mobiles only.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5K" } },
+      "outcome": "Block",
+      "endpointStatus": 422,
+      "error": "provider_blocked",
+      "failureReason": "provider_blocked",
+      "providerStatusName": "destination_not_allowed"
+    },
+    {
+      "name": "the monthly cap is reached",
+      "httpStatus": 422,
+      "body": { "error": { "status": 422, "code": "cap_reached", "reason": "The integration's monthly cap is reached.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5M" } },
+      "outcome": "Block",
+      "endpointStatus": 422,
+      "error": "provider_blocked",
+      "failureReason": "provider_blocked",
+      "providerStatusName": "cap_reached"
+    },
+    {
+      "name": "the sender is blocked",
+      "httpStatus": 422,
+      "body": { "error": { "status": 422, "code": "sender_blocked", "reason": "The sender is blocked.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5N" } },
+      "outcome": "Block",
+      "endpointStatus": 422,
+      "error": "provider_blocked",
+      "failureReason": "provider_blocked",
+      "providerStatusName": "sender_blocked"
+    },
+    {
+      "name": "too many codes",
+      "httpStatus": 429,
+      "body": { "error": { "status": 429, "code": "rate_limited", "reason": "Too many codes to this number.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5P" } },
+      "outcome": "Fail",
+      "endpointStatus": 429,
+      "error": "provider_delivery_failed",
+      "failureReason": "provider_http_error"
+    },
+    {
+      "name": "the send failed",
+      "httpStatus": 502,
+      "body": { "error": { "status": 502, "code": "server_error", "reason": "The code could not be sent.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5Q" } },
+      "outcome": "Fail",
+      "endpointStatus": 502,
+      "error": "provider_delivery_failed",
+      "failureReason": "provider_http_error"
+    },
+    {
+      "name": "the send ran out of time",
+      "httpStatus": 504,
+      "body": { "error": { "status": 504, "code": "service_unavailable", "reason": "The code was not sent in time.", "messageId": "01JD3Q5V8Y6W2K4N7R9T1B3C5R" } },
+      "outcome": "Fail",
+      "endpointStatus": 504,
+      "error": "provider_delivery_failed",
+      "failureReason": "provider_http_error"
+    }
+  ],
+  "unrecognized": [
+    {
+      "name": "a 200 that does not say accepted",
+      "httpStatus": 200,
+      "body": { "result": { "status": "queued", "id": "0f3b6c1e-6a1d-4c55-9a0e-2b1f4f0f7c11" } },
+      "endpointStatus": 502,
+      "failureReason": "unrecognized_provider_status"
+    },
+    {
+      "name": "a 200 with the status outside result",
+      "httpStatus": 200,
+      "body": { "status": "accepted" },
+      "endpointStatus": 502,
+      "failureReason": "unrecognized_provider_status"
+    },
+    {
+      "name": "a 200 that is not JSON",
+      "httpStatus": 200,
+      "rawBody": "<html>accepted</html>",
+      "endpointStatus": 502,
+      "failureReason": "invalid_provider_json"
+    },
+    {
+      "name": "a 202",
+      "httpStatus": 202,
+      "body": { "result": { "status": "accepted" } },
+      "endpointStatus": 502,
+      "failureReason": "unrecognized_provider_status"
+    },
+    {
+      "name": "a redirect",
+      "httpStatus": 301,
+      "body": {},
+      "endpointStatus": 502,
+      "failureReason": "provider_http_error"
+    },
+    {
+      "name": "a server error",
+      "httpStatus": 500,
+      "body": { "error": { "status": 500, "code": "server_error", "reason": "Something went wrong." } },
+      "endpointStatus": 502,
+      "failureReason": "provider_http_error"
+    },
+    {
+      "name": "a 503 from the edge",
+      "httpStatus": 503,
+      "rawBody": "Service Unavailable",
+      "endpointStatus": 502,
+      "failureReason": "invalid_provider_json"
+    }
+  ]
+}

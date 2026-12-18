@@ -199,6 +199,9 @@ app.http('SendOtp', {
                 correlationId,
                 locale: decrypted.delivery.locale,
                 riskContext: decrypted.delivery.riskContext,
+                nonce: decrypted.delivery.nonce,
+                tenantId: payload.tenantId,
+                ttlSeconds: payload.ttlSeconds,
             });
             let providerRequest;
             try {

@@ -1,81 +1,93 @@
-# External phone provider Azure Functions sample
+# Check Networks for Microsoft Entra ID SMS and voice codes
 
-This external phone provider (EPP) sample connects Microsoft Entra ID to a phone provider for
-SMS and voice one-time passwords (OTPs). It includes **Infobip, Soprano, and Telesign** adapters
-that use **OAuth through managed identity federation**.
+Microsoft Entra ID sign-in and password-reset codes by SMS and by voice call,
+sent by [Check Networks](https://help.checknetworks.tools/more-services/entra-sms-mfa/)
+through Bring Your Own Telephony (BYOT).
 
-Guided setup deploys one regional endpoint with one provider. Choose JavaScript, C#, or Python;
-JavaScript is the default.
+This repository is Check Networks' fork of Microsoft's
+[ExternalPhoneProvider-AzureFunction-Sample](https://github.com/Azure-Samples/ExternalPhoneProvider-AzureFunction-Sample).
+It adds one provider, `checknetworks`, to Microsoft's Azure Function: you
+deploy the Function in your own Azure subscription, Entra ID calls it with
+each code, and the Function passes the code to Check Networks, which sends
+it by SMS or reads it out in a voice call. Everything else, including how
+Entra ID's requests are checked and decrypted, is Microsoft's sample,
+unchanged. Check Networks never sees your Function's keys.
 
-## Quick start
+What Check Networks adds:
 
-**[Start onboarding: download and run the setup script](docs/GETTING-STARTED.md#2-download-and-run-the-setup-script)**
+- `javascript/src/functions/providers/checknetworks.js`, the adapter, for
+  both SMS and voice. JavaScript is the only runtime it supports.
+- `setup/providers/checknetworks.json`, its provider profile, and its entry
+  in `setup/providers/catalog.json`.
+- `javascript/test/checknetworks.test.js`, its tests, against the recorded
+  answers in `tests/fixtures/checknetworks.json`.
+- Two small changes to the shared Function, so that an adapter receives the
+  request's nonce, Entra tenant ID and time to live: Check Networks uses the
+  nonce so a repeated request never sends a second code.
 
-Guided setup creates your application registration, deploys the Azure resources, and configures
-the endpoint. Check the [required access and tools](docs/GETTING-STARTED.md#1-get-ready) first,
-then follow the download-and-run instructions. The guide continues with provider authorization,
-testing, and activation.
+Each release is tagged `v<version>`. The repository's GitHub Actions build
+the Function package for each release (`released-package.zip`, with its
+`SHA256SUMS.txt`), as Microsoft's provider guide describes.
 
-## Features
+## Before you start
 
-- One [Send OTP API](docs/CONTRACT.md) for SMS, voice, and evaluation requests.
-- Guided deployment with Azure Functions authentication (Easy Auth), Key Vault, and monitoring.
-- Evaluation mode to check authentication and decryption without sending a message.
+You need a Check Networks account with SMS, and an Entra MFA integration set
+up in the Check Networks portal, under SMS. The integration holds your Entra
+tenant ID and the sender your codes come from, and issues the token this
+Function uses. The portal shows the token once.
 
-## Prerequisites
+## Set it up
 
-- A Microsoft Entra ID tenant and Azure subscription with the required
-  [roles, tools, regional availability, and quota](setup/docs/README.md#prerequisites).
-- A provider account with access to the intended channels and destinations. Check
-  [Microsoft's telephony-provider guidance](https://learn.microsoft.com/entra/identity/authentication/concept-phone-providers)
-  for current availability and onboarding requirements.
-- A separate test environment and resource prefix. Guided setup creates the dedicated application
-  registration for you.
-- A budget for [Azure hosting and provider charges](docs/COST-CALCULATOR.md).
+The Check Networks portal shows this command with the release to use filled
+in. Run it in Azure Cloud Shell (PowerShell):
 
-## Architecture
+```powershell
+$repository = 'CheckNetworksAU/checknetworks-entra-byot'
+$revision   = '<the release commit the Check Networks portal shows>'
 
-![Single-region architecture showing Easy Auth, SendOtp, the Key Vault encryption certificate, outbound OAuth identity, monitoring, and phone delivery](docs/images/single-region-architecture.png)
+Invoke-WebRequest `
+    -Uri "https://raw.githubusercontent.com/$repository/$revision/setup/Setup-Epp.ps1" `
+    -OutFile .\Setup-Epp.ps1
 
-[Open the full-size diagram](docs/images/single-region-architecture.svg).
+# Review the downloaded script before running it.
+.\Setup-Epp.ps1 -SourceRepository $repository -SourceRef $revision `
+    -Provider checknetworks -Language javascript
+```
 
-Easy Auth validates the Microsoft caller. The Function decrypts the request and, in live mode,
-submits it to the configured provider. A successful response confirms **provider acceptance**;
-confirm recipient delivery separately.
+Setup asks for your tenant, subscription, application, Azure region and
+hosting plan. Choose **Australia East**, close to Check Networks, so a code
+is answered well inside Entra ID's time limit.
 
-## Get started
+Then:
 
-Follow the **[deployment guide](docs/GETTING-STARTED.md)**:
+1. **Add the token.** In the Azure portal, open the Key Vault setup created,
+   then **Secrets**, `checknetworks-api-token`. Select **New Version**, paste
+   the token from the Check Networks portal, and make sure the version is
+   enabled. To replace the token, issue a new one in the portal and add it as
+   a new version here.
+2. **Validate** with an evaluation request. It checks that Entra ID can reach
+   and decrypt to your Function, and does not call Check Networks.
+3. **Test** SMS and voice codes to your own phone.
+4. **Turn it on** in Entra ID's SMS and Voice authentication method policies.
 
-1. [Prepare access, tools, and budget](docs/GETTING-STARTED.md#1-get-ready).
-2. [Download and run the setup script](docs/GETTING-STARTED.md#2-download-and-run-the-setup-script).
-3. [Authorize the provider and test](docs/GETTING-STARTED.md#3-connect-your-provider-and-test).
-4. [Activate and hand over](docs/GETTING-STARTED.md#4-activate-and-hand-over).
+The Check Networks help article covers each step, the Graph settings, the
+limits on destinations and volume, and what each refusal means:
+https://help.checknetworks.tools/more-services/entra-sms-mfa/
 
-## Documentation
+## What the Function answers Entra ID
 
-| Task | Guide |
+| Check Networks answers | The Function answers |
 | --- | --- |
-| Deploy or rerun setup | [Setup reference](setup/docs/README.md) |
-| Configure provider access | [Configuration and validation](docs/ONBOARDING.md) |
-| Understand settings and provider behavior | [Technical reference](TECHNICAL.md) |
-| Resolve a problem | [Troubleshooting](setup/docs/Troubleshooting.md) |
-| Monitor requests and failures | [Monitoring](docs/MONITORING.md) |
-| Review the request and response | [Send OTP API](docs/CONTRACT.md) |
-| Develop or extend the sample | [JavaScript](javascript/README.md), [C#](dotnet/README.md), [Python](python/README.md), or [Telephony provider guide (BYOT)](docs/Telephony%20provider%20guide-%20Bring%20Your%20Own%20Telephony%20%28BYOT%29.md) |
+| `200`, accepted | `200`: accepted, not yet delivered |
+| `400`, or `401`/`403` (the token is revoked, expired or not for codes) | `400` |
+| `422`: the integration is paused, the destination is not allowed, the monthly cap is reached, or the sender is blocked | `422` `provider_blocked` |
+| `429`: too many codes to the number or from the integration | `429` |
+| `502`: the send failed | `502` |
+| `504`, or no answer within 1500 ms | `504`: check before a retry, because the code may have gone |
 
-See the [documentation index](docs/README.md) for all guides.
+## Support
 
-### Advanced deployment guides
+support@checknetworks.com.au. Quote the Function's `correlationId` and the
+time of the request.
 
-- [Multi-region resiliency](docs/MULTI-REGION-RESILIENCY.md).
-- [Configure multiple phone providers](docs/MULTI-PROVIDER-IMPLEMENTATION.md).
-
-## Get help
-
-For provider access and account issues, use your provider's support channel. For Microsoft Entra ID
-configuration, use Microsoft support. Report sample issues in
-[GitHub Issues](https://github.com/Azure-Samples/ExternalPhoneProvider-AzureFunction-Sample/issues).
-
-Keep credentials, phone numbers, OTPs, encrypted request bodies, and raw provider responses out
-of issues and support requests.
+Microsoft's own documentation for the sample is in `docs/` and `TECHNICAL.md`.
